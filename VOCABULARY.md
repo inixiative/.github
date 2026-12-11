@@ -1,10 +1,10 @@
 # Vocabulary
 
-We build the inixiative packages to **"solve it once"**: each concern has one home, and new features use that home instead of working around it. This page is the glossary of every primitive, in four parts. The **building blocks** come first, in the order they stack: prisma-map supplies the field map, json-rules writes rules and lenses against it, permissions decides access with those rules, transitions guards state changes with json-rules and permissions, and rules-builder edits rules in your UI. **Developer experience** (atlas, gloss, config) helps the people and agents working in the code without changing what the code does. The **template** is a production SaaS app built on the building blocks. The **agentic** part covers Foundry, Kingdom and the pieces around them. Each entry names a **concept** (what it solves, how it works); the methods on that concept sit beneath it in a dim API row.
+We build the inixiative packages to **"solve it once"**: each concern has one home, and new features use that home instead of working around it. This page is the glossary of every primitive, in four parts. The **building blocks** come first, in the order they stack: field-map supplies the field map, json-rules writes rules and lenses against it, permissions decides access with those rules, transitions guards state changes with json-rules and permissions, and rules-builder edits rules in your UI. **Developer experience** (atlas, gloss, config) helps the people and agents working in the code without changing what the code does. The **template** is a production SaaS app built on the building blocks. The **agentic** part covers Foundry, Kingdom and the pieces around them. Each entry names a **concept** (what it solves, how it works); the methods on that concept sit beneath it in a dim API row.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="brand/vocabulary-map.svg">
-  <img src="brand/vocabulary-map-light.svg" width="100%" alt="How the libraries fit. prisma-map is the base: json-rules and permissions read its map. permissions is built on json-rules; transitions on json-rules and permissions; rules-builder on json-rules. template sits on top and uses prisma-map, json-rules, permissions, rules-builder, atlas and config, and moves onto transitions and gloss next. Developer experience beside them: atlas (uses json-rules), gloss, config (the toolchain under every package), and the worktrees, init and CI rules that come with template.">
+  <img src="brand/vocabulary-map-light.svg" width="100%" alt="How the libraries fit. field-map is the base: json-rules and permissions read its map. permissions is built on json-rules; transitions on json-rules and permissions; rules-builder on json-rules. template sits on top and uses field-map, json-rules, permissions, rules-builder, atlas and config, and moves onto transitions and gloss next. Developer experience beside them: atlas (uses json-rules), gloss, config (the toolchain under every package), and the worktrees, init and CI rules that come with template.">
 </picture>
 
 > Canonical source: [`inixiative/.github`](https://github.com/inixiative/.github/blob/main/VOCABULARY.md) · rendered at [www.inixiative.com/vocabulary](https://www.inixiative.com/vocabulary/)
@@ -13,18 +13,17 @@ We build the inixiative packages to **"solve it once"**: each concern has one ho
 
 ## Part I · The building blocks
 
-Five MIT packages, in the order they build on each other: §1 is `@inixiative/prisma-map`, §2 to §6 are `@inixiative/json-rules`, §7 is `@inixiative/permissions`, §8 is `@inixiative/transitions` and §9 is `@inixiative/rules-builder`.
+Five MIT packages, in the order they build on each other: §1 is `@inixiative/field-map`, §2 to §6 are `@inixiative/json-rules`, §7 is `@inixiative/permissions`, §8 is `@inixiative/transitions` and §9 is `@inixiative/rules-builder`.
 
 ### 1 · Schema: the shape of data
 
-#### @inixiative/prisma-map
-**Solves:** one runtime map of your Prisma schema that every other building block reads, without adding a Prisma generator.
-**How:** reads the client you already generate (Prisma v6 or v7) and returns its models, fields, field kinds, relations with their foreign-key direction (`fromFields`/`toFields`), enum values and defaults, keyed by Prisma name, with the database name (`dbName`) wherever `@map`/`@@map` changes it. json-rules reads it as a `FieldMap` (`{ models: map }`), and permissions takes that field map as its `SchemaMap`'s `fieldMap`.
-<small>API · `buildPrismaMapV7` / `buildPrismaMapV6`: build the map from the generated client · `getColumns(map, model)`: a model's scalar and enum field names, in schema order · `pickColumns(map, model, row)`: a row cut to its columns, dropping included relations · `getRelations` / `relationForeignKey`: a model's relations and their keys · `tableName` / `columnName` / `storedValue`: the table, column and stored enum value the database uses, for code that writes SQL · `hasColumn` / `isScalarField` / `isEnumField`: narrow a field to the kinds that have a column.</small>
+#### @inixiative/field-map
+The rules engine and permissions library need the same description of your data. Generate it from a Prisma client with `field-map generate`, or convert a JSON Schema with `fieldMapFromJsonSchema`.
+
+<small>API · `readPrismaClientV7` and `readPrismaClientV6` read a generated client. `columnsOf` lists columns, `pickColumns` keeps only those columns on a row, and `relationsOf` lists relationships. `tableName`, `columnName` and `storedValue` resolve names and values for SQL.</small>
 
 #### FieldMap
-**Solves:** describe data (models, fields, kinds, relations, allowed values) in one shape the rest of json-rules is written against, with no ORM import.
-**How:** `{ models: { Model: { fields: { name: FieldMapEntry } } }, enums? }`. A `FieldMapEntry` has `kind` (`scalar | object | enum | bridge`), `type`, optional `isList`, `fromFields`/`toFields` (FK columns), and `values`: an optional `readonly string[]` that solves "constrained value set" once (enums and picklists route through it; `validateRuleInLens` gates against it regardless of kind, so no enum-promotion hack). Projection output adds `options` (`{ value, label?, groups? }`) on every value-gated or sourced field. A prisma-map map is one, under `models`.
+A `FieldMap` records models, fields, relations and enums. Each field has a kind and a type. The map includes the database name when it differs from the Prisma name. The generated module preserves literal names so TypeScript can check paths at compile time.
 
 #### Bridge
 **Solves:** navigable relations *across* separate field maps (e.g. Prisma + Salesforce + CRM) without merging them.
@@ -107,7 +106,7 @@ A `LensNarrowing` layer has a `root` (path-specific, from the anchor) and `mapDe
 
 #### @inixiative/permissions
 **Solves:** who may do what, decided on your own records: roles, relations and conditions in one engine, with delegation that never outlives whoever granted it, and no second store to sync.
-**How:** a schema maps each resource's actions to an `ActionRule`, all plain JSON, and the checks walk your records through a `SchemaMap`: the resources, the field map (a prisma-map map, as `fieldMap: { models: prismaMap }`) and the polymorphic models' kinds. A **permix** holds what the actor holds, its **permissions**: role grants plus **entitlements**, each backed by its grantor and asked again at every use. `check` decides on a loaded record. The **core**, small enough to read, never imports the **helpers** (delegation, hydration). 1.0, by the end of 2026, adds **reflection**: the same rules compiled to Prisma and SQL, so "which records can I read" and "who can read this" are one query each.
+**How:** a schema maps each resource's actions to an `ActionRule`, all plain JSON, and the checks walk your records through a `SchemaMap`: the field maps, bridges, polymorphism registries and permissions. A **permix** holds what the actor holds, its **permissions**: role grants plus **entitlements**, each backed by its grantor and asked again at every use. `check` decides on a loaded record. The **core**, small enough to read, never imports the **helpers** (delegation, hydration). 1.0, by the end of 2026, adds **reflection**: the same rules compiled to Prisma and SQL, so "which records can I read" and "who can read this" are one query each.
 <small>API · `createRebacCheck` · `createPermissions` · `createCanGrantEntitlement`: may this writer hand that entitlement on · `validateActionRule`: check a stored rule before saving · helpers: `delegate` / `capAtRole` / `installPermissions` / `permixOf` / `createHydrator`</small>
 
 ### 8 · Transitions: guarded state changes (`@inixiative/transitions`)
@@ -131,7 +130,7 @@ A `LensNarrowing` layer has a `root` (path-specific, from the anchor) and `mapDe
 
 ### The one-line version
 
-prisma-map supplies the **field map**; `Condition` is the atom written against it; a **lens** scopes the map; **sources** turn data into options; `validateRuleInLens` enforces; `toPrisma`/`toSql`/`toWhereSql` push to the store; **permissions** decides who may act with the same rules; **transitions** guards state changes with both; **builders** edit rules headlessly. Permissions 1.0 reflects its rules to the store the same way.
+field-map supplies the **field map**; `Condition` is the atom written against it; a **lens** scopes the map; **sources** turn data into options; `validateRuleInLens` enforces; `toPrisma`/`toSql`/`toWhereSql` push to the store; **permissions** decides who may act with the same rules; **transitions** guards state changes with both; **builders** edit rules headlessly. Permissions 1.0 reflects its rules to the store the same way.
 
 ---
 
@@ -219,7 +218,7 @@ A production SaaS foundation (`@inixiative/template`) built on the building bloc
 
 *Why: correctness, type safety and consistency are decided in the database layer. These primitives make Prisma transactional by default and introspectable at runtime, and they reject or disable the writes that would skip hooks.*
 
-- **prismaMap (`@inixiative/prisma-map`, Part I §1)**: the runtime model/field/relation map built from the generated client; hooks, factories, lenses and the permission checks read it.
+- **prismaMap (`@inixiative/field-map`, Part I §1)**: the runtime model/field/relation map built from the generated client; hooks, factories, lenses and the permission checks read it.
 - **Model name utilities**: `ModelName` ↔ `AccessorName` conversion. <small>API · `isModelName` · `isAccessorName`</small>
 - **UUIDv7 IDs**: time-sortable PKs without coordination; better index locality than v4.
 - **db client (txn-aware proxy)**: routes to the active transaction when present, else raw. <small>API · `db.scope` · `db.txn` (auto-merging) · `db.onCommit` (after-commit side effects) · `db.findForUpdate` (row lock, txn-only) · `db.raw.*` (bypass)</small>
