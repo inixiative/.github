@@ -9,7 +9,7 @@
   <a href="https://www.npmjs.com/org/inixiative">npm</a>
 </p>
 
-We packaged a decade of work on SaaS apps into a [template](https://github.com/inixiative/template) and libraries you can use on their own. Then a coding agent built a second sign-in system in a project that already had one. We built [Foundry](https://github.com/inixiative/foundry) to help agents use what’s already there.
+We packaged a decade of work on SaaS apps into a [template](https://github.com/inixiative/template) and libraries you can use on their own. Then a coding agent built a second sign-in system in a project that already had one. We built [Foundry](https://github.com/inixiative/foundry) to help agents learn how you work. One lesson is to check what’s already there before writing new code.
 
 ## Building blocks
 
@@ -33,7 +33,7 @@ In template, `bun run worktree:create` gives each branch its own databases, stor
 
 ## Agentic
 
-**An agent that works like you do.**
+You tell your agent, “Write a failing test first.” A week later, you report a different bug in a fresh session. Does it write the test without another prompt?
 
 - **[Foundry](https://github.com/inixiative/foundry)** runs Claude Code and Codex in separate threads on your machine. Record a correction with `/feedback <text>`. [Try the demo](https://www.inixiative.com/foundry/demo/).
 - **[Kingdom](https://www.inixiative.com/kingdom/)** lets you give an agent access to one project’s issues and revoke that access without changing your GitHub login.

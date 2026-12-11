@@ -10,7 +10,7 @@ Why it lives here: our copy rotted once already. We left old names in repo descr
 - No em-dash asides, no "not X, but Y" constructions, no hype adjectives, and never "novel" or "revolutionary".
 - State the mechanism and the bet plainly, without hedging. Marketing is not the paper.
 - Don't invent numbers. Show why with specifics instead of superlatives.
-- Aron's chosen pitches stay exactly as written: "Technology for cooperation." · "An agent that works like you do." · "Giving your work a voice." · "Stop repeating yourself to Claude." · "Stop checking a dozen apps." · "Stop being a meat proxy." · "Everything you're doing, in one place." · "Bring your agent." · "The voice of your project." (was "The voice of the codebase." until 2026-11-10) · "Stop rediscovering what you need to build." · "change.org meets Kickstarter." (Inixiative) · "like shadcn, but for the whole SaaS app" · the `<iXi>` mark. The sentences around them follow the rules below.
+- Aron's chosen pitches stay exactly as written: "Technology for cooperation." · "Agents that learn how you work." · "Giving your work a voice." · "Stop repeating yourself to your agents." · "Stop checking a dozen apps." · "Stop being a meat proxy." · "Everything you're doing, in one place." · "Bring your agent." · "The voice of your project." (was "The voice of the codebase." until 2026-11-10) · "Stop rediscovering what you need to build." · "change.org meets Kickstarter." (Inixiative) · "like shadcn, but for the whole SaaS app" · the `<iXi>` mark. The sentences around them follow the rules below.
 
 The rules below are the short form of the no-slop skill; the skill holds the register anchors and the full detail (Aron, 2026-11-02: "Please use the no-slop skill on all of our copy."). If you have the skill (`~/.claude/skills/no-slop-writing`), load it and its two reference files before drafting. Why: Aron wants every public line to read as written by the people who built the product, with a fact in every sentence.
 
@@ -90,14 +90,14 @@ Its own section, after Building blocks; it can be smaller. Nothing here ships in
 
 Theme: `data-domain="agentic"`, lime.
 
-- Lines: **"An agent that works like you do."** and **"Giving your work a voice."**
+- Lead with **“Agents that learn how you work.”** Use **“Giving your work a voice.”** as a secondary line. Name Claude Code and Codex when explaining what people can run. Show a correction and the decision it should change on a different task. Distinguish a reminder in a demo from evidence that people have to repeat themselves less often.
 - Framing (Aron's Substack, 2026-03-21, "The Real Problem With AI Coding Isn't Capability. It's Alignment."):
   - Every session starts half-amnesiac, and you pay a re-alignment tax: re-explaining conventions, decisions and taste.
   - The model and the harness are outside your control. Your docs, rules and CLAUDE.md are the only layer you control, and Foundry gives you a tool to control it.
   - The agent does what you want when it's told the right thing. The bet is that your corrections compile into docs that tell it automatically.
   - In early runs, we gave the agent Aron's corrections before it planned, and the plans came out right. Cite them as "early runs" with no invented stats. Oracle runs the tuning loop.
 - **Foundry** (source-available, BSL 1.1) is the workspace around your agent: Claude Code and Codex, plus agent apps such as Paseo and T3 Code that speak the Agent Client Protocol (ACP). Spell out ACP on first use on each page. Its pitches, in order, shown in two groups: "What it does today" (1 and 2) and "In progress" (3 to 5) (Aron, 2026-11-10):
-  1. **Stop repeating yourself to Claude.** Foundry records your corrections. With hosted reminders set up for a project, small agents called Wardens remind your agent what already exists and where it is documented. The agent decides what to use. A fresh Foundry or template install does not include that service.
+  1. **Stop repeating yourself to your agents.** Foundry records your corrections. With hosted reminders set up for a project, small agents called Wardens remind your agent what already exists and where it is documented. The agent decides what to use. A fresh Foundry or template install does not include that service.
   2. **Every agent you pay for, in one place.** Claude Code and Codex on your own subscriptions; a worker per thread; every session captured.
   3. **Stop being a meat proxy.** Your agent, their agent and the people in one thread, hashing out the work. (Hosting a shared thread works; the view for people who join is in progress.)
   4. **Stop checking a dozen apps.** Whatever comes in (a Slack DM, a review request, an email) reaches you already researched and in context. It's read as data, so it can't instruct your agent. (In progress: Kingdom streams the events; Foundry doesn't receive or sort them yet.)
