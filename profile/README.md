@@ -33,11 +33,11 @@ In template, `bun run worktree:create` gives each branch its own databases, stor
 
 ## Agentic
 
-You tell your agent, “Write a failing test first.” A week later, you report a different bug in a fresh session. Does it write the test without another prompt?
+**Agents that learn how you work.** For example, you tell your agent, “Write a failing test first.” A week later, you report a different bug in a fresh session. The agent starts with the test.
 
 - **[Foundry](https://github.com/inixiative/foundry)** runs Claude Code and Codex in separate threads on your machine. Record a correction with `/feedback <text>`. [Try the demo](https://www.inixiative.com/foundry/demo/).
 - **[Kingdom](https://www.inixiative.com/kingdom/)** lets you give an agent access to one project’s issues and revoke that access without changing your GitHub login.
-- **[Oracle](https://www.inixiative.com/oracle/)** tests whether reminding an agent about a past correction helps it avoid the same mistake. [Join the waitlist](https://inixiative.substack.com/s/oracle).
+- **[Oracle](https://www.inixiative.com/oracle/)** tracks repeated corrections and improves the guidance your agents get. [Join the beta waitlist](https://inixiative.substack.com/s/oracle).
 
 The MIT packages behind these tools include [agent-session](https://github.com/inixiative/agent-session), [Archive](https://github.com/inixiative/archive) and [Signet](https://github.com/inixiative/signet). We’re building the [Kingdom CLI Proxy (KCP)](https://github.com/inixiative/kcp) to run commands through Kingdom. Foundry’s app is source-available and free to use at work. Kingdom and Oracle are closed source.
 

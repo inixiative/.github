@@ -90,7 +90,7 @@ Its own section, after Building blocks; it can be smaller. Nothing here ships in
 
 Theme: `data-domain="agentic"`, lime.
 
-- Lead with **“Agents that learn how you work.”** Use **“Giving your work a voice.”** as a secondary line. Name Claude Code and Codex when explaining what people can run. Show a correction and the decision it should change on a different task. Distinguish a reminder in a demo from evidence that people have to repeat themselves less often.
+- Lead with **“Agents that learn how you work.”** Use **“Giving your work a voice.”** as a secondary line. Name Claude Code and Codex when explaining what people can run. Show the work, a correction and what the agent does differently on the next task. Make the beta promise directly. Keep the internals private and put measurements on the Oracle page. Managed hosting is free during beta. Customers pay their model provider.
 - Framing (Aron's Substack, 2026-03-21, "The Real Problem With AI Coding Isn't Capability. It's Alignment."):
   - Every session starts half-amnesiac, and you pay a re-alignment tax: re-explaining conventions, decisions and taste.
   - The model and the harness are outside your control. Your docs, rules and CLAUDE.md are the only layer you control, and Foundry gives you a tool to control it.
