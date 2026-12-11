@@ -8,7 +8,7 @@
 
 This repository holds inixiative's GitHub organization files:
 
-- [`profile/README.md`](profile/README.md): the organization profile, with every product and package.
-- [`VOCABULARY.md`](VOCABULARY.md): the glossary of every primitive, rendered at [www.inixiative.com/vocabulary.html](https://www.inixiative.com/vocabulary.html).
+- [`profile/README.md`](profile/README.md): the organization profile and a guide to the main projects.
+- [`VOCABULARY.md`](VOCABULARY.md): the glossary of every primitive, rendered at [www.inixiative.com/vocabulary/](https://www.inixiative.com/vocabulary/).
 - [`BRAND.md`](BRAND.md): the copy brief and voice rules for every public surface.
 - [`brand/`](brand/): the `<iXi>` mark, logos and social images.
