@@ -1,10 +1,12 @@
 # Vocabulary
 
-We build the inixiative packages to **"solve it once"**: each concern has one home, and new features use that home instead of working around it. This page is the glossary of every primitive, in four parts. The **building blocks** come first, in the order they stack: field-map supplies the field map, json-rules writes rules and lenses against it, permissions decides access with those rules, transitions guards state changes with json-rules and permissions, and rules-builder edits rules in your UI. **Developer experience** (atlas, gloss, config) helps the people and agents working in the code without changing what the code does. The **template** is a production SaaS app built on the building blocks. The **agentic** part covers Foundry, Kingdom and the pieces around them. Each entry names a **concept** (what it solves, how it works); the methods on that concept sit beneath it in a dim API row.
+Our **building blocks** share one rule language. You can build rules in an interface, check records in memory and find matches in a database. You can also use those rules to decide who has permission to act and when a record can change state. Our **template** is an example app that uses these libraries together.
+
+This glossary also covers our **developer experience** packages and our **tools for coding in the agentic era**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="brand/vocabulary-map.svg">
-  <img src="brand/vocabulary-map-light.svg" width="100%" alt="How the libraries fit. field-map is the base: json-rules and permissions read its map. permissions is built on json-rules; transitions on json-rules and permissions; rules-builder on json-rules. template sits on top and uses field-map, json-rules, permissions, rules-builder, atlas and config, and moves onto transitions and gloss next. Developer experience beside them: atlas (uses json-rules), gloss, config (the toolchain under every package), and the worktrees, init and CI rules that come with template.">
+  <img src="brand/vocabulary-map-light.svg" width="100%" alt="How the libraries fit. field-map is the base: json-rules and permissions read its map. permissions is built on json-rules; transitions on json-rules and permissions; rules-builder on json-rules. Template uses field-map, json-rules, permissions, transitions, rules-builder, atlas and config. Support for gloss is planned. Developer experience beside them: atlas (uses json-rules), gloss, config (the toolchain under every package), and the worktrees, init and CI rules that come with template.">
 </picture>
 
 > Canonical source: [`inixiative/.github`](https://github.com/inixiative/.github/blob/main/VOCABULARY.md) · rendered at [www.inixiative.com/vocabulary](https://www.inixiative.com/vocabulary/)
@@ -107,14 +109,14 @@ A `LensNarrowing` layer has a `root` (path-specific, from the anchor) and `mapDe
 #### @inixiative/permissions
 **Solves:** who may do what, decided on your own records: roles, relations and conditions in one engine, with delegation that never outlives whoever granted it, and no second store to sync.
 **How:** a schema maps each resource's actions to an `ActionRule`, all plain JSON, and the checks walk your records through a `SchemaMap`: the field maps, bridges, polymorphism registries and permissions. A **permix** holds what the actor holds, its **permissions**: role grants plus **entitlements**, each backed by its grantor and asked again at every use. `check` decides on a loaded record. The **core**, small enough to read, never imports the **helpers** (delegation, hydration). 1.0, by the end of 2026, adds **reflection**: the same rules compiled to Prisma and SQL, so "which records can I read" and "who can read this" are one query each.
-<small>API · `createRebacCheck` · `createPermissions` · `createCanGrantEntitlement`: may this writer hand that entitlement on · `validateActionRule`: check a stored rule before saving · helpers: `delegate` / `capAtRole` / `installPermissions` / `permixOf` / `createHydrator`</small>
+<small>API · `makeRebacCheck` · `createPermissions` · `makeCanGrantEntitlement`: may this writer hand that entitlement on · `validateActionRule`: check a stored rule before saving · helpers: `delegate` / `capAtRole` / `installPermissions` / `permixOf` / `makeHydrator`</small>
 
 ### 8 · Transitions: guarded state changes (`@inixiative/transitions`)
 
 #### @inixiative/transitions
 **Solves:** declarative, serializable state-machine **guards + affordances**: "can this record move from A→B, and who may?"
-**How:** a `TransitionMap` (resource → action → `Action`, the OR of its `from`/`to` edges); each side holds a `predicate` `Condition` and an optional `permission` `ActionRule`, and the `to` side an optional `Merge`. `from` is checked against the current record, `to` against the merged one. Predicates are json-rules `Condition`s run by `check`; permissions go through an injected `Authorize` seam, which `createAuthorize` fills from the permissions library. The template has not adopted it yet: template ticket FEAT-018 has the library done and the move of its first consumer, the inquiry status lifecycle, still open.
-<small>API · `checkTransition`: guard a proposed move · `available`: list the legal actions for a record · `eligible` (via `toPrisma`): every record currently eligible for an action · `validateTransition`: check one transition before saving it · `applyMerge` / `isSerializableMerge` · `createAuthorize`.</small>
+**How:** a `TransitionMap` (resource → action → `Action`, the OR of its `from`/`to` edges); each side holds a `predicate` `Condition` and an optional `permission` `ActionRule`, and the `to` side an optional `Merge`. `from` is checked against the current record, `to` against the merged one. Predicates are json-rules `Condition`s run by `check`; permissions go through an injected `Authorize` seam, which `makeAuthorize` fills from the permissions library. Our example app uses transitions to check changes to organization and space roles.
+<small>API · `checkTransition`: guard a proposed move · `available`: list candidate actions from the current state · `eligible` (via `toPrisma`): query for records matching the starting conditions, before checking permissions · `validateTransition`: check one transition before saving it · `applyMerge` / `isSerializableMerge` · `makeAuthorize`.</small>
 
 ### 9 · Builders: headless UI on the lens (`@inixiative/rules-builder`)
 
@@ -158,7 +160,7 @@ field-map supplies the **field map**; `Condition` is the atom written against it
 
 ## Part III · The template
 
-A production SaaS foundation (`@inixiative/template`) built on the building blocks in Part I. Teams building a SaaS product rebuild the same concerns on every product: auth, tenancy, permissions, side effects, background work, caching, real-time, audit. The template solves each *once*, names it, and reuses it. Each section opens with the problem that whole layer addresses; each entry is a **concept**, with its methods in a dim `API ·` row.
+Our example app, `@inixiative/template`, uses the libraries in Part I. It includes sign-in, organizations, permissions, background jobs and an audit log. Copy the code to start your own product or read it to see how the libraries work together.
 
 ### Core platform & build
 
@@ -225,7 +227,7 @@ A production SaaS foundation (`@inixiative/template`) built on the building bloc
 - **assertNoNestedWrites**: reject nested writes that would skip lifecycle hooks (validation/audit).
 - **Disabled createMany/updateMany**: they return no rows (break hooks); use `*AndReturn`.
 - **pass-the-delegate**: pass a concrete delegate so TS infers exact types for dynamic model access. <small>API · `query.findMany(db.user, …)` · `RuntimeDelegate`/`AnyCrudDelegate` (runtime-only access)</small>
-- **hydrate**: load a record's owning to-one relations along `schemaMap`, each parent read through `fetchOne` under its own cache key; the permissions library's `createHydrator`. <small>API · `hydrate(accessor, record)` · `fetchOne`</small>
+- **hydrate**: load a record's owning to-one relations along `schemaMap`, each parent read through `fetchOne` under its own cache key; the permissions library's `makeHydrator`. <small>API · `hydrate(accessor, record)` · `fetchOne`</small>
 - **Lens helpers**: json-rules lenses over the Prisma schema, plus narrowing layers and a fetch through them. <small>API · `lensFor` (base lens for a model) · `redactLens` (omit redact fields) · `omitForeignKeys` · `fetchLens` (`toLensSelect` + `projectRows`) · `searchablePaths` / `orderablePaths` · conditions `live` / `boundAndLive` / `platformOrBound` / `through`</small>
 - **Path notation**: safe dot-notation nested queries (charset/depth guarded). <small>API · `buildNestedPath` · `validatePathNotation`</small>
 - **Seed (SeedFile / `--prime`)**: FK-ordered idempotent upserts by UUIDv7; `prime` records are dev-only.
@@ -440,9 +442,9 @@ A production SaaS foundation (`@inixiative/template`) built on the building bloc
 
 ---
 
-## Part IV · Agentic
+## Part IV · Agentic tools
 
-The tools that carry what you've already decided into every agent session, and the hosted hub they connect through. Product lines are in the [org profile](https://github.com/inixiative/.github/blob/main/profile/README.md); this part names the words.
+Our [tools for coding in the agentic era](https://www.inixiative.com/agentic/) help you run agents, set access limits and carry your feedback across sessions.
 
 ### Foundry and the chorus
 
