@@ -6,7 +6,7 @@ Why it lives here: our copy rotted once already. We left old names in repo descr
 
 ## Voice
 
-- Write in plain language about what the user sees and gets, in short, direct sentences.
+- Write for someone landing on this page for the first time. Show the page to a reader without giving them any background. Can they tell who it helps, what they can do today and what’s still a proposal? Explain each project’s job when you first name it.
 - No em-dash asides, no "not X, but Y" constructions, no hype adjectives, and never "novel" or "revolutionary".
 - State the mechanism and the bet plainly, without hedging. Marketing is not the paper.
 - Don't invent numbers. Show why with specifics instead of superlatives.
