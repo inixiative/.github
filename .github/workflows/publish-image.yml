@@ -1,0 +1,226 @@
+name: Publish container image
+
+on:
+  workflow_call:
+    inputs:
+      image-name:
+        description: Container image path under ghcr.io (defaults to github.repository)
+        required: false
+        type: string
+        default: ""
+      platforms:
+        description: Target buildx platforms
+        required: false
+        type: string
+        default: linux/amd64
+      target:
+        description: Optional Dockerfile build stage target
+        required: false
+        type: string
+        default: ""
+      bun-version:
+        description: Bun version to install when pre-build-cmd or verify-cmd is set
+        required: false
+        type: string
+        default: "1.4.4"
+      pre-build-cmd:
+        description: Optional command to run before docker buildx push
+        required: false
+        type: string
+        default: ""
+      verify-cmd:
+        description: Optional verification command (runs on PRs and pushes)
+        required: false
+        type: string
+        default: ""
+      version-tag:
+        description: Also tag the GHCR image with package.json .version
+        required: false
+        type: boolean
+        default: false
+      private-repos:
+        description: Optional comma-separated private repo names in this org needed for git install
+        required: false
+        type: string
+        default: ""
+      fly-registry-app:
+        description: Optional Fly registry app name to also push this image to (non-PR only)
+        required: false
+        type: string
+        default: ""
+      fly-tag-prefix:
+        description: Tag prefix used when pushing to registry.fly.io/<fly-registry-app>
+        required: false
+        type: string
+        default: ""
+    secrets:
+      ci-app-id:
+        description: GitHub App ID with read-only contents access to private-repos
+        required: false
+      ci-app-private-key:
+        description: GitHub App private key matching ci-app-id
+        required: false
+      fly-api-token:
+        description: Fly.io API token for pushing to registry.fly.io/<fly-registry-app>
+        required: false
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Validate workflow inputs and secrets
+        shell: bash
+        env:
+          PRIVATE_REPOS: ${{ inputs.private-repos }}
+          CI_APP_ID: ${{ secrets.ci-app-id }}
+          CI_APP_PRIVATE_KEY: ${{ secrets.ci-app-private-key }}
+          FLY_REGISTRY_APP: ${{ inputs.fly-registry-app }}
+          FLY_TAG_PREFIX: ${{ inputs.fly-tag-prefix }}
+          FLY_API_TOKEN: ${{ secrets.fly-api-token }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ -n "$PRIVATE_REPOS" ] && { [ -z "$CI_APP_ID" ] || [ -z "$CI_APP_PRIVATE_KEY" ]; }; then
+            echo "ci-app-id and ci-app-private-key secrets are required when private-repos is set." >&2
+            exit 1
+          fi
+          if [ "$EVENT_NAME" != "pull_request" ] && [ -n "$FLY_REGISTRY_APP" ]; then
+            if [ -z "$FLY_TAG_PREFIX" ]; then
+              echo "fly-tag-prefix input is required when fly-registry-app is set." >&2
+              exit 1
+            fi
+            if [ -z "$FLY_API_TOKEN" ]; then
+              echo "fly-api-token secret is required when fly-registry-app is set." >&2
+              exit 1
+            fi
+          fi
+
+      - uses: actions/checkout@v4
+
+      - name: Mint read-only GitHub App token for private dependencies
+        if: inputs.private-repos != ''
+        id: app_token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.ci-app-id }}
+          private-key: ${{ secrets.ci-app-private-key }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ inputs.private-repos }}
+          permission-contents: read
+
+      - name: Configure git HTTPS auth for private dependencies
+        if: inputs.private-repos != ''
+        shell: bash
+        env:
+          GH_APP_TOKEN: ${{ steps.app_token.outputs.token }}
+        run: |
+          set -euo pipefail
+          git config --global "url.https://x-access-token:${GH_APP_TOKEN}@github.com/.insteadOf" "ssh://git@github.com/"
+          git config --global --add "url.https://x-access-token:${GH_APP_TOKEN}@github.com/.insteadOf" "git@github.com:"
+
+      - name: Setup Bun
+        if: inputs.verify-cmd != '' || inputs.pre-build-cmd != ''
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ inputs.bun-version }}
+
+      - name: Install dependencies
+        if: inputs.verify-cmd != '' || inputs.pre-build-cmd != ''
+        run: bun install --frozen-lockfile
+
+      - name: Run verification command
+        if: inputs.verify-cmd != ''
+        shell: bash
+        run: ${{ inputs.verify-cmd }}
+
+      - name: Run pre-build command
+        if: inputs.pre-build-cmd != ''
+        shell: bash
+        run: ${{ inputs.pre-build-cmd }}
+
+      - name: Compute image tags
+        id: tags
+        shell: bash
+        env:
+          IMAGE_NAME: ${{ inputs.image-name != '' && inputs.image-name || github.repository }}
+          VERSION_TAG: ${{ inputs.version-tag }}
+          FLY_REGISTRY_APP: ${{ inputs.fly-registry-app }}
+          FLY_TAG_PREFIX: ${{ inputs.fly-tag-prefix }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          short_sha="$(git rev-parse --short HEAD)"
+          image_lower="$(printf '%s' "$IMAGE_NAME" | tr '[:upper:]' '[:lower:]')"
+          {
+            echo "short_sha=${short_sha}"
+            echo "image_lower=${image_lower}"
+            echo "tags<<EOF"
+            echo "ghcr.io/${image_lower}:latest"
+            echo "ghcr.io/${image_lower}:sha-${short_sha}"
+            if [ "$VERSION_TAG" = "true" ]; then
+              version="$(jq -r .version package.json)"
+              echo "ghcr.io/${image_lower}:${version}"
+            fi
+            if [ "$EVENT_NAME" != "pull_request" ] && [ -n "$FLY_REGISTRY_APP" ]; then
+              echo "registry.fly.io/${FLY_REGISTRY_APP}:${FLY_TAG_PREFIX}-${short_sha}"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Setup QEMU
+        if: contains(inputs.platforms, 'arm64')
+        uses: docker/setup-qemu-action@v3
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Login to Fly registry
+        if: github.event_name != 'pull_request' && inputs.fly-registry-app != ''
+        uses: docker/login-action@v3
+        with:
+          registry: registry.fly.io
+          username: x
+          password: ${{ secrets.fly-api-token }}
+
+      - name: Build and push image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: ${{ inputs.target }}
+          platforms: ${{ inputs.platforms }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.tags.outputs.tags }}
+          provenance: false
+          sbom: false
+          cache-from: type=gha
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max,ignore-error=true' || '' }}
+
+      - name: Publish digest summary
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          IMAGE_LOWER: ${{ steps.tags.outputs.image_lower }}
+          SHORT_SHA: ${{ steps.tags.outputs.short_sha }}
+          FLY_REGISTRY_APP: ${{ inputs.fly-registry-app }}
+          FLY_TAG_PREFIX: ${{ inputs.fly-tag-prefix }}
+        run: |
+          {
+            echo "### Published Container Image"
+            echo "- **GHCR:** \`ghcr.io/${IMAGE_LOWER}@${DIGEST}\` (\`sha-${SHORT_SHA}\`)"
+            if [ -n "$FLY_REGISTRY_APP" ]; then
+              echo "- **Fly:** \`registry.fly.io/${FLY_REGISTRY_APP}@${DIGEST}\` (\`${FLY_TAG_PREFIX}-${SHORT_SHA}\`)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
