@@ -55,7 +55,7 @@ A `FieldMap` records models, fields, relations and enums. Each field has a kind 
 
 #### Rule validation
 **Solves:** reject a malformed rule, or one that would pass on missing data, before it is stored.
-**How:** `validateRule` reports every issue in a rule's shape. With `{ positive: true }` it also refuses every shape that can hold on a missing value (`if`/`then`/`else`, array and aggregate rules, the negations, `isEmpty`, `notExists`), so a rule checked that way passes only on what the row carries.
+**How:** `validateRule` reports every issue in a rule's shape. With `{ positive: 'strict' }` it also refuses every shape that can hold on a missing value (`if`/`then`/`else`, array and aggregate rules, the negations, `isEmpty`, `notExists`), so a rule checked that way passes only on what the row carries. `'guardedExclusions'` also accepts "any value except X", as a `notEquals` or `notIn` with an `exists` on the same field beside it.
 <small>API · `validateRule(rule, options)` → `{ ok, errors }` · `assertValidRule`: the same check, thrown.</small>
 
 #### Engine globals
