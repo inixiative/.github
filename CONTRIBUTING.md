@@ -6,7 +6,7 @@ Contributions are welcome: bug reports, fixes, documentation and new features. T
 
 Aron Greenspan and the inixiative project own all inixiative work. inixiative is the name Aron Greenspan publishes under. It is not a registered company, so Aron Greenspan is the legal owner.
 
-Before your first pull request is merged, we ask you to accept a contributor agreement. Under it:
+Before your first pull request is merged, we ask you to accept the [Contributor Agreement, version 1.0](https://github.com/inixiative/.github/blob/main/CONTRIBUTOR-AGREEMENT.md), by ticking the box in the pull request. Under it:
 
 - Ownership of your contribution passes to Aron Greenspan when it is merged.
 - You can keep using what you wrote, for any purpose.
