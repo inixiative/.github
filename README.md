@@ -17,4 +17,4 @@ This repository holds inixiative's GitHub organization files:
 
 ## Contributing
 
-Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md) before you open a pull request. Aron Greenspan and the inixiative project own all inixiative work, and merged contributions become theirs under the [contributor agreement](CONTRIBUTOR-AGREEMENT.md).
+Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md) before you open a pull request. Aron Greenspan and the inixiative project own inixiative. You keep ownership of what you contribute and give them full rights to use it under the [contributor agreement](CONTRIBUTOR-AGREEMENT.md).
