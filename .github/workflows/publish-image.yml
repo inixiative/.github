@@ -3,6 +3,11 @@ name: Publish container image
 on:
   workflow_call:
     inputs:
+      runner:
+        description: Runner label for the image job (private repos can pass a third-party runner)
+        required: false
+        type: string
+        default: ubuntu-latest
       image-name:
         description: Container image path under ghcr.io (defaults to github.repository)
         required: false
@@ -84,7 +89,7 @@ on:
 
 jobs:
   image:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     permissions:
       contents: read
       packages: write
